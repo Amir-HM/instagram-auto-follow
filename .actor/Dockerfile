@@ -1,9 +1,9 @@
 # Pin to a base image tag that bundles the EXACT Playwright version we use
-# (node 24 + Playwright 1.61.1). The rolling tags drift to newer
+# (node 24 + Playwright 1.62.1). The rolling tags drift to newer
 # Playwright/Chromium builds that don't match our pinned npm package, causing
 # "Executable doesn't exist" launch failures. Node 24 is the newest Active LTS
 # (Node 20 is EOL; Node 26 exists but is "Current", not LTS until Oct 2026).
-FROM apify/actor-node-playwright-chrome:24-1.61.1
+FROM apify/actor-node-playwright-chrome:24-1.62.1
 
 COPY --chown=myuser:myuser package*.json ./
 
