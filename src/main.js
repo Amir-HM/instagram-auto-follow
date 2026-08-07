@@ -75,6 +75,18 @@ const REQUESTED_TEXTS = [
   'Đã yêu cầu',                 // Vietnamese
 ];
 
+// Build a user agent that matches the browser we actually launched. A hardcoded UA
+// drifts out of sync on every Playwright bump, and one that disagrees with the engine,
+// the platform or the Client Hints headers is a far stronger automation signal than
+// the webdriver flag we strip after launch. Playwright sets sec-ch-ua from the real
+// browser and it can't be overridden from newContext(), so the UA has to agree with
+// it: Chromium, on Linux, at the version this image actually ships.
+const buildUserAgent = (browser) => {
+  const chromeMajor = browser.version().split('.')[0];
+  return 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
+    + `Chrome/${chromeMajor}.0.0.0 Safari/537.36`;
+};
+
 // Initialize the actor on the Apify platform
 await Actor.init();
 
@@ -173,7 +185,7 @@ try {
   // Create context with realistic browser settings
   const context = await browser.newContext({
     viewport: { width: 1920, height: 1080 },
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0',
+    userAgent: buildUserAgent(browser),
     locale: 'en-US',
     timezoneId: 'America/New_York',
   });
