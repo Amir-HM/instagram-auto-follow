@@ -75,6 +75,29 @@ const REQUESTED_TEXTS = [
   'Đã yêu cầu',                 // Vietnamese
 ];
 
+// Platform tokens exactly as real Chrome sends them. Chrome freezes the macOS token
+// at 10_15_7 and still reports Intel on Apple Silicon, so these are literal, not
+// derived. Production is the Linux container; darwin/win32 matter because
+// LOCAL_TESTING.md documents running `node src/main.js` straight off a dev machine.
+const CHROME_PLATFORM_TOKENS = {
+  linux: 'X11; Linux x86_64',
+  darwin: 'Macintosh; Intel Mac OS X 10_15_7',
+  win32: 'Windows NT 10.0; Win64; x64',
+};
+
+// Build a user agent that matches the browser we actually launched. A hardcoded UA
+// drifts out of sync on every Playwright bump, and one that disagrees with the engine,
+// the platform or the Client Hints headers is a far stronger automation signal than
+// the webdriver flag we strip after launch. Playwright sets sec-ch-ua and
+// sec-ch-ua-platform from the real browser and host, and neither can be overridden
+// from newContext(), so the UA has to agree with both.
+const buildUserAgent = (browser) => {
+  const chromeMajor = browser.version().split('.')[0];
+  const platformToken = CHROME_PLATFORM_TOKENS[process.platform] ?? CHROME_PLATFORM_TOKENS.linux;
+  return `Mozilla/5.0 (${platformToken}) AppleWebKit/537.36 (KHTML, like Gecko) `
+    + `Chrome/${chromeMajor}.0.0.0 Safari/537.36`;
+};
+
 // Initialize the actor on the Apify platform
 await Actor.init();
 
@@ -173,7 +196,7 @@ try {
   // Create context with realistic browser settings
   const context = await browser.newContext({
     viewport: { width: 1920, height: 1080 },
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0',
+    userAgent: buildUserAgent(browser),
     locale: 'en-US',
     timezoneId: 'America/New_York',
   });
