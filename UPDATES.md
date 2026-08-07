@@ -1,5 +1,125 @@
 # Updates Summary
 
+## Monetization Rework & Dead-Code Cleanup (August 7, 2026)
+
+### Overview
+An analytics review found the Actor had lost money every month since April. The cause
+was not the price — it was who paid for compute. Also removed a feature that could never
+have worked, and made `npm run lint` run for the first time.
+
+### The finding
+
+Apify's monthly analytics separate paying users from all users. Only the first number
+was visible in the summary view, which made the losses look smaller than they were:
+
+| Month | Paying: cost / revenue | All users: cost / revenue / profit |
+|---|---|---|
+| 2026-04 | $2.74 / $0.05 | $12.38 / $3.95 / **−$8.43** |
+| 2026-05 | $1.59 / $0.08 | $12.73 / $7.35 / **−$5.38** |
+| 2026-06 | $8.74 / $0.89 | $10.64 / $6.33 / **−$4.30** |
+| 2026-07 | $0.95 / $0.62 | $1.50 / $3.37 / **+$1.88** |
+
+Free users outnumbered paying users 2–7× and the Actor absorbed their platform usage.
+In May, **$11.14 of $12.73 total cost was compute for users who would never pay**.
+
+Per-result economics were never the problem: at $5.00/1,000 against a measured $1.78/1,000
+usage cost, margin was ~44%.
+
+### Changes Made
+
+#### 1. Platform usage transferred to users
+- ✅ `isPPEPlatformUsagePaidByUser: true`
+
+Both competitors already charge usage on top of a $20/month rental, so this matches the
+category rather than undercutting it.
+
+#### 2. Per-result price reduced to offset it
+- ✅ `$0.005` → `$0.003` per result
+
+Transferring usage without a price cut would have been a ~36% increase to users
+($5.00 → $6.78 per 1,000). At $0.003 most users pay slightly **less** than before while
+the Actor nets more, because it no longer funds free-tier compute.
+
+Because the headline price went *down*, the change applied immediately — no 14-day
+notification period.
+
+#### 3. Store pricing discounts enabled
+- ✅ `0.003 / 0.0028 / 0.0026 / 0.0024` (Free / Bronze / Silver / Gold)
+
+⚠️ The "Prefill prices" helper in the Console produced `0.1 / 0.09 / 0.08 / 0.07` — a
+**20× overprice**, since these fields are per *result*, not per 1,000. Type these values
+manually and check them.
+
+#### 4. Charge event made legible
+- ✅ Title: `Result` → **`Account Followed`**
+- ✅ Description now states that already-followed accounts and failed attempts are not
+  charged — which is true: only `followed` / `requested` reach the dataset
+- ✅ `minimalMaxTotalChargeUsd: 0.05`
+
+#### 5. `useCleanedInput` removed — it could never work
+The feature promised to carry not-yet-followed accounts into the next run. It wrote
+`CLEANED_INPUT` to `Actor.openKeyValueStore()` with **no name**, which is the run's own
+default store — Apify creates a fresh one per run and discards it. The next run read from
+its own empty store and silently fell back to the provided list.
+
+Confirmed at the storage layer — consecutive runs have different store IDs:
+
+```
+run mhmBsJGEf5gONNzJm  defaultKVS=dNtLzLf2Ye80XMdFR
+run BG8POw9aHeRgQuR7c  defaultKVS=bJEBQyOEkJZs8ViDK
+```
+
+Persisting across runs needs a **named** store, which requires `FULL_PERMISSIONS` — the
+exact trade the sibling `instagram-auto-unfollow` makes. Keeping this Actor on limited
+permissions was worth more: observed runs average 5.7–22 results against a
+`maxFollowsPerRun` cap of 100, so no user fills even one run.
+
+#### 6. Lint runs for the first time
+- ✅ Added `.eslintrc.json` (eslintrc format — flat config is v9+, and 8.x is pinned)
+
+`npm run lint` had never executed: no config existed, so it exited 2. First run reported
+8 `no-undef` errors for `document` and `navigator` — correct from Node's view, but the
+code is fine: both appear only inside `page.evaluate()` / `waitForFunction()` /
+`addInitScript()` callbacks, which Playwright runs **in the browser**.
+
+Fixed with one documented `/* global document, navigator */` rather than disabling the
+rule. Verified not to weaken it — a `documnet` typo still fails with `no-undef`.
+
+Note `/* global */` is **file-wide**, not block-scoped; per-callback declarations fail
+with `no-redeclare`.
+
+#### 7. Small correctness fixes
+- ✅ `engines.node` `>=18.0.0` → `>=24.0.0`, matching the pinned base image and the
+  end-of-life policy in `UPGRADING.md`
+- ✅ Removed `scrapFromProfile`, `scrapFromPost`, `maxScrapesToFollow` from
+  `.actor/INPUT.json` — in no schema, read by no code, and the origin of the "advanced
+  scraping capabilities" claim the Store description carried until today
+
+### What this does not fix
+
+Real usage is very small: **26–191 results per user per month**, heaviest user ever 1,774
+(≈$8.48/month). Even at the best month on record with a perfect paying user base, the
+ceiling is roughly **$10–15/month**.
+
+The constraint is ~13 monthly users, not the price. No pricing change addresses that, and
+**runs fell 99% between May and July** (1,011 → 50) for reasons nothing in the analytics
+explains.
+
+### Notes for next time
+
+- ⚠️ **Pricing IS editable via the API** — `PUT /v2/acts/<id>` with `pricingInfos`. You may
+  only **append** an entry, never edit an existing one (what the Console wizard does
+  internally). Send the full existing array plus exactly one new object, stripping
+  `startedAt` / `createdAt` / `apifyMarginPercentage` from the new one. Fewer entries →
+  `cannot-remove-pricing-info`; an edited existing entry → `incorrect-pricing-modifier-prefix`.
+- ⚠️ Setting a permission level via `actorPermissionLevel` on the Actor record is what
+  governs, not `.actor/actor.json`. See `instagram-auto-unfollow`, where this caused two
+  outages.
+- ⚠️ Console AI suggestions were wrong every time they appeared — event titles, event
+  descriptions, and all three task SEO fields. Always overwrite them.
+
+---
+
 ## Store Discoverability & Task Publication (August 7, 2026)
 
 ### Overview
