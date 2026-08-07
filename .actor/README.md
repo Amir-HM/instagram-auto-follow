@@ -47,7 +47,6 @@ Automatically follow Instagram accounts with smart pacing to avoid action blocks
 - **delayBetweenFollows** (optional, default: 15): Time to wait between each follow action in seconds
 - **randomDelayVariation** (optional, default: 5): Random variation added to delays (+-seconds)
 - **accountType** (optional, default: mature): Either "new" (10-20/day) or "mature" (20-40/day)
-- **useCleanedInput** (optional, default: false): Auto-uses cleaned input from previous run to skip already followed accounts
 - **proxyConfiguration** (optional): Proxy settings - residential proxies recommended
 
 ## Quick Start
@@ -104,7 +103,6 @@ A complete report is saved to the key-value store under the `RUN_REPORT` key, in
 - **failedCount**: Failed attempts
 - **remainingUsers**: Number of users still left to follow
 
-Users not yet followed are also saved under `CLEANED_INPUT` for the next run.
 
 ## Troubleshooting
 
