@@ -22,6 +22,7 @@
       "type": "integer",
       "description": "Maximum number of accounts to follow in this run (recommended: 10-40 depending on account age)",
       "default": 20,
+      "prefill": 20,
       "minimum": 1,
       "maximum": 100
     },
@@ -30,6 +31,7 @@
       "type": "integer",
       "description": "Time to wait between each follow action (recommended: 10-30 seconds)",
       "default": 15,
+      "prefill": 15,
       "minimum": 5,
       "maximum": 300
     },
@@ -38,6 +40,7 @@
       "type": "integer",
       "description": "Random variation added to delay (±seconds) to make activity look more human",
       "default": 5,
+      "prefill": 5,
       "minimum": 0,
       "maximum": 60
     },
@@ -47,13 +50,15 @@
       "description": "Type of your Instagram account (affects daily limits)",
       "enum": ["new", "mature"],
       "enumTitles": ["New/High Activity (10-20/day)", "Mature Account (20-40/day)"],
-      "default": "mature"
+      "default": "mature",
+      "prefill": "mature"
     },
     "useCleanedInput": {
       "title": "Use Cleaned Input from Previous Run",
       "type": "boolean",
       "description": "If enabled, automatically uses the cleaned input from the previous run (removes already followed accounts). Make sure to run at least once first!",
-      "default": false
+      "default": false,
+      "prefill": false
     },
     "proxyConfiguration": {
       "title": "Proxy configuration",
