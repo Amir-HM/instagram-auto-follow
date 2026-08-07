@@ -1,6 +1,14 @@
 import { Actor } from 'apify';
 import { chromium } from 'playwright';
 
+// `document` and `navigator` are browser globals. They never exist in this Node
+// process - they are referenced only inside the callbacks passed to
+// page.evaluate(), page.waitForFunction() and page.addInitScript(), which
+// Playwright serialises and runs inside the page. Declaring them here keeps
+// no-undef switched on (a typo like `documnet` is still an error) while telling
+// ESLint these two are legitimately available where they are used.
+/* global document, navigator */
+
 // Multi-language support for button text detection
 const FOLLOW_TEXTS = [
   'Follow', 'follow', 'FOLLOW',
