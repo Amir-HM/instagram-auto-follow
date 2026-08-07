@@ -53,13 +53,6 @@
       "default": "mature",
       "prefill": "mature"
     },
-    "useCleanedInput": {
-      "title": "Use Cleaned Input from Previous Run",
-      "type": "boolean",
-      "description": "If enabled, automatically uses the cleaned input from the previous run (removes already followed accounts). Make sure to run at least once first!",
-      "default": false,
-      "prefill": false
-    },
     "proxyConfiguration": {
       "title": "Proxy configuration",
       "type": "object",

@@ -117,7 +117,6 @@ try {
     delayBetweenFollows = 15,
     randomDelayVariation = 5,
     accountType = 'mature',
-    useCleanedInput = false,
     proxyConfiguration,
   } = input;
 
@@ -141,17 +140,12 @@ try {
   const dataset = await Actor.openDataset();
   const keyValueStore = await Actor.openKeyValueStore();
 
-  // Handle useCleanedInput - load from previous run if enabled
-  let targetUsers = [...usersToFollow];
-  if (useCleanedInput) {
-    const cleanedInput = await keyValueStore.getValue('CLEANED_INPUT');
-    if (cleanedInput && cleanedInput.usersToFollow && cleanedInput.usersToFollow.length > 0) {
-      logger.info(`Using cleaned input from previous run: ${cleanedInput.usersToFollow.length} users`);
-      targetUsers = cleanedInput.usersToFollow;
-    } else {
-      logger.warning('useCleanedInput enabled but no cleaned input found, using provided list');
-    }
-  }
+  // State cannot carry between runs here: Actor.openKeyValueStore() with no name
+  // returns the run's OWN default store, which Apify creates fresh for every run and
+  // discards afterwards. Persisting across runs would need a NAMED store, which in
+  // turn requires FULL_PERMISSIONS. This actor stays on limited permissions, so each
+  // run works only from the list it is given.
+  const targetUsers = [...usersToFollow];
 
   logger.info(`Total users to process: ${targetUsers.length}`);
 
@@ -656,13 +650,9 @@ try {
   }
   logger.info(`Pushed ${successfulResults.length} follow(s)/request(s) to dataset (billable results)`);
 
-  // Save cleaned input for next run (users not yet followed)
-  const cleanedUsers = [...remainingUsers, ...usersNotProcessed];
-  await keyValueStore.setValue('CLEANED_INPUT', {
-    usersToFollow: cleanedUsers,
-    lastUpdated: new Date().toISOString(),
-  });
-  logger.info(`Saved ${cleanedUsers.length} users to CLEANED_INPUT for next run`);
+  // Users from the input list this run did not get to, either because
+  // maxFollowsPerRun was reached or because a rate limit stopped it early.
+  const unprocessedUsers = [...remainingUsers, ...usersNotProcessed];
 
   // Build summary
   const summary = {
@@ -673,7 +663,7 @@ try {
     requestedCount,
     alreadyFollowingCount,
     failedCount,
-    remainingUsers: cleanedUsers.length,
+    unprocessedUsers: unprocessedUsers.length,
     rateLimited,
     timestamp: new Date().toISOString(),
   };
@@ -689,7 +679,7 @@ try {
   logger.info(`Follow requests sent: ${requestedCount}`);
   logger.info(`Already following: ${alreadyFollowingCount}`);
   logger.info(`Failed: ${failedCount}`);
-  logger.info(`Remaining for next run: ${cleanedUsers.length}`);
+  logger.info(`Not processed this run: ${unprocessedUsers.length}`);
   if (rateLimited) {
     logger.warning('Rate limit detected - actor stopped');
   }
